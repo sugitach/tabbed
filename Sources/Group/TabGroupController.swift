@@ -9,6 +9,10 @@ final class TabGroupController: NSObject, DragMonitorDelegate {
         let m = DragMonitor(engine: engine)
         m.delegate = self
         m.onMouseInteraction = { [weak self] in self?.mouseInteractionDidOccur() }
+        m.onModifiersChanged = { [weak self] flags in
+            // AppKit and Quartz share the device-independent modifier bits.
+            self?.keyboardMonitor.modifiersDidChange(CGEventFlags(rawValue: UInt64(flags.rawValue)))
+        }
         return m
     }()
 
@@ -30,6 +34,10 @@ final class TabGroupController: NSObject, DragMonitorDelegate {
     var groups: [TabGroup] = []
     var autoAddNewWindowsToStack = AppSettings.autoAddNewWindowsToStack
     var alwaysUseCompactMode = AppSettings.alwaysUseCompactMode
+    // Temporary by design: neither survives a restart.
+    var tabsHiddenByMenu = false
+    var tabsHiddenByHold = false
+    var onTabsHiddenByMenuChanged: ((Bool) -> Void)?
 
     var draggedWindow: ManagedWindow?
     private var draggedSize: CGSize?

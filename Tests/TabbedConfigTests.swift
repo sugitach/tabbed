@@ -57,6 +57,31 @@ final class TabbedConfigTests: XCTestCase {
         XCTAssertEqual(TabbedConfig.parseModifiers("cmd, shift"), [.maskCommand, .maskShift])
     }
 
+    func testParsesHideTabsChords() {
+        let config = TabbedConfig.parse("""
+        [keybindings]
+        hide_tabs_hold = "ctrl+alt+h"
+        hide_tabs_toggle = "h"
+        """)
+        XCTAssertEqual(config.shortcuts.hideTabsHold,
+                       KeyChord(keyCode: 4, modifiers: [.maskControl, .maskAlternate], key: "H"))
+        // A bare typing key would be taken away from every other app.
+        XCTAssertNil(config.shortcuts.hideTabsToggle)
+        XCTAssertEqual(config.shortcuts.invalidChords.count, 1)
+    }
+
+    func testOnlyHoldAcceptsModifiersAlone() {
+        let config = TabbedConfig.parse("""
+        [keybindings]
+        hide_tabs_hold = "ctrl+alt"
+        hide_tabs_toggle = "ctrl+alt"
+        """)
+        XCTAssertEqual(config.shortcuts.hideTabsHoldModifiers, [.maskControl, .maskAlternate])
+        XCTAssertNil(config.shortcuts.hideTabsHold)
+        XCTAssertNil(config.shortcuts.hideTabsToggle)
+        XCTAssertEqual(config.shortcuts.invalidChords.count, 1)
+    }
+
     func testUnknownModifierFallsBack() {
         // An unrecognised token yields nil, so parse() keeps the default modifier.
         XCTAssertNil(TabbedConfig.parseModifiers("hyper"))

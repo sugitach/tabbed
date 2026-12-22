@@ -55,6 +55,16 @@ import CoreGraphics
     }
     do {
         let p = fixture()
+        p.handleHover(true); Timer.advance(4)
+        check(p.model.hovered && p.frame == full, "expanded before hiding")
+        p.hideCollapsed()
+        check(!p.model.hovered && p.frame == compact, "a hidden expanded strip returns compact")
+        p.isVisible = true
+        p.handleHover(true); Timer.advance(4)
+        check(p.model.hovered, "hover still expands after the strip returns")
+    }
+    do {
+        let p = fixture()
         p.handleHover(true); Timer.advance(1)
         p.applyLayout(compact: false, resting: full, expanded: full)
         Timer.advance(4)

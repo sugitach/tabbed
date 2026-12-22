@@ -17,7 +17,7 @@ import tempfile
 HERE = Path(__file__).resolve().parent
 ROOT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else HERE.parents[1]
 OUT = Path(tempfile.mkdtemp(prefix='tabbed-compact-'))
-methods = {'Sources/UI/TabBarPanel.swift': ('TabBarPanel', ['applyLayout', 'handleHover', 'expandAfterHoverDelay', 'cancelPendingExpansion', 'setExpanded', 'collapseAfterSelection', 'beginCollapseWatch', 'tickCollapseWatch', 'cancelCollapseWatch', 'hide'])}
+methods = {'Sources/UI/TabBarPanel.swift': ('TabBarPanel', ['applyLayout', 'handleHover', 'expandAfterHoverDelay', 'cancelPendingExpansion', 'setExpanded', 'collapseAfterSelection', 'beginCollapseWatch', 'tickCollapseWatch', 'cancelCollapseWatch', 'hide', 'hideCollapsed'])}
 
 def extract(source, name):
     match = re.search(r'(?m)^    (?:private )?(?:static )?func ' + name + r'\(', source)

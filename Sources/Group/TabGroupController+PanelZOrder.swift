@@ -67,7 +67,7 @@ extension TabGroupController {
 
     func reassertPanelZOrder(for group: TabGroup) {
         guard !isStopping, !deferDisplayLayout() else { return }
-        guard !group.isPanelHiddenForMove else { return }
+        guard !group.isPanelHiddenForMove, !areTabsHidden else { return }
         guard isGroupOnActiveSpace(group) else { return }
 
         // Anchor every strip to its own window, including background groups.

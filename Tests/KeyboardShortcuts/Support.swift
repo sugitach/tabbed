@@ -9,10 +9,10 @@ typealias WindowID = UInt32
     var systemStatus: OSStatus = noErr
     var installStatus: OSStatus = noErr
     var installed = 0, stopped = 0
-    var handler: ((UInt32) -> Void)?
+    var handler: ((UInt32, Bool) -> Void)?
     var keys: [SystemHotKeyChord: UInt32] = [:]
     func systemShortcuts() -> (OSStatus, Set<SystemHotKeyChord>) { (systemStatus, reserved) }
-    func installHandler(_ handler: @escaping (UInt32) -> Void) -> OSStatus {
+    func installHandler(_ handler: @escaping (UInt32, Bool) -> Void) -> OSStatus {
         installed += 1
         self.handler = handler
         return installStatus
@@ -25,7 +25,10 @@ typealias WindowID = UInt32
     }
     func stop() { stopped += 1; keys.removeAll(); handler = nil }
     func press(_ keyCode: UInt32, _ modifiers: UInt32 = UInt32(optionKey)) {
-        if let id = keys[.init(keyCode:keyCode,modifiers:modifiers)] { handler?(id) }
+        if let id = keys[.init(keyCode:keyCode,modifiers:modifiers)] { handler?(id, true) }
+    }
+    func release(_ keyCode: UInt32, _ modifiers: UInt32 = UInt32(optionKey)) {
+        if let id = keys[.init(keyCode:keyCode,modifiers:modifiers)] { handler?(id, false) }
     }
 }
 
@@ -58,6 +61,10 @@ struct FakeApp { let processIdentifier: Int32 }
     let engine = FakeEngine()
     var groups: [TabGroup] = []
     var selections: [UInt32] = []
+    var holdEvents: [Bool] = []
+    var toggles = 0
+    func keyboardShortcutHoldTabsHidden(_ held: Bool) { holdEvents.append(held) }
+    func keyboardShortcutToggleTabsHidden() { toggles += 1 }
     var duringSelection: (() -> Void)?
     var preferredMainWindowPID: pid_t?
     var mainWindowPreferenceDeadline = Date.distantPast

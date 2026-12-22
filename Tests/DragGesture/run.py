@@ -76,6 +76,8 @@ MainActor.assumeIsolated {
  precondition(monitor.start() && monitor.start() && NSEvent.added==1)
  var interactions=0
  monitor.onMouseInteraction = { interactions += 1 }
+ var modifiers: [NSEvent.ModifierFlags]=[]
+ monitor.onModifiersChanged = { modifiers.append($0) }
  @MainActor func send(_ type: NSEvent.EventType, _ x: CGFloat, _ command: Bool = true) {
   if type == .leftMouseDown { NSEvent.pressedMouseButtons = 1 }
   if type == .leftMouseUp { NSEvent.pressedMouseButtons = 0 }
@@ -145,7 +147,10 @@ MainActor.assumeIsolated {
  precondition(delegate.ended==5)
  // Modifier changes alone after release cannot resurrect the previous drag.
  engine.frame=CGRect(x:500,y:100,width:800,height:600)
+ modifiers=[]
  send(.flagsChanged,500,false); send(.flagsChanged,500,true)
+ precondition(modifiers==[[],.command])
+ send(.leftMouseUp,500); precondition(modifiers.count==2)
  precondition(delegate.ended==5 && !monitor.isObservingDrag)
  // Toggling Command during content selection must not enable grouping.
  send(.leftMouseDown,500,false); send(.leftMouseDragged,530,false)

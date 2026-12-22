@@ -11,6 +11,14 @@ struct ShortcutSettings: Equatable {
     var selectByNumber: Bool
     /// `modifier`+Tab / `modifier`+Shift+Tab cycle through the focused group.
     var cycle: Bool
+    /// Hides every tab strip while held. Unbound when nil.
+    var hideTabsHold: KeyChord?
+    /// Set instead of `hideTabsHold` when the hold combination is modifiers only.
+    var hideTabsHoldModifiers: CGEventFlags?
+    /// Toggles "Hide All Tabbed Tabs". Unbound when nil.
+    var hideTabsToggle: KeyChord?
+    /// Settings whose key combination could not be parsed, for the menu.
+    var invalidChords: [String] = []
 
     static let `default` = ShortcutSettings(
         enabled: true,
@@ -78,6 +86,17 @@ extension TabbedConfig {
            let modifiers = parseModifiers(raw) {
             shortcuts.modifiers = modifiers
         }
+        for (name, path) in [("hide_tabs_hold", \ShortcutSettings.hideTabsHold),
+                             ("hide_tabs_toggle", \ShortcutSettings.hideTabsToggle)] {
+            guard let raw = keybindings[name]?.stringValue, !raw.isEmpty else { continue }
+            if let chord = KeyChord.parse(raw) {
+                shortcuts[keyPath: path] = chord
+            } else if path == \.hideTabsHold, let modifiers = parseModifiers(raw) {
+                shortcuts.hideTabsHoldModifiers = modifiers
+            } else {
+                shortcuts.invalidChords.append("\(name) = \"\(raw)\"")
+            }
+        }
 
         return TabbedConfig(shortcuts: shortcuts)
     }
@@ -100,6 +119,16 @@ extension TabbedConfig {
 
     # modifier + Tab / modifier + Shift + Tab cycle through the group.
     cycle = true
+
+    # Hide every tab strip while this combination is held down.
+    # Use modifiers only, or modifiers plus one key: a-z, 0-9, f1-f20, space, tab,
+    # return, escape, delete, left, right, up, down.
+    # Only f1-f20 work as a key without ctrl, alt or cmd.
+    # Leave empty for no shortcut.
+    hide_tabs_hold = ""    # e.g. "ctrl+alt" or "ctrl+alt+h"
+
+    # Toggle "Hide All Tabbed Tabs" in the menu bar menu. Needs one key.
+    hide_tabs_toggle = ""  # e.g. "ctrl+alt+shift+h"
 
     """
 

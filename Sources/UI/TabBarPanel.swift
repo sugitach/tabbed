@@ -185,6 +185,16 @@ final class TabBarPanel: NSPanel {
         }
     }
 
+    /// Hide without staying expanded: no pointer-exit event follows a hidden
+    /// panel, so an expanded compact strip would otherwise return stuck open.
+    func hideCollapsed() {
+        hide(animated: false)
+        waitForPointerExit = false
+        guard isCompact, model.hovered else { return }
+        model.hovered = false
+        setFrame(restingFrame, display: false)
+    }
+
     func hide(animated: Bool = true) {
         let previousAnimation = animationBehavior
         if !animated { animationBehavior = .none }
