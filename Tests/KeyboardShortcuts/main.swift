@@ -174,6 +174,42 @@ MainActor.assumeIsolated {
         precondition(os.keys.isEmpty && issues.isEmpty)
         m.stop()
     }
+    do {
+        // Modifiers only: nothing is registered; observed changes drive the hold.
+        func shortcuts(_ text: String) -> ShortcutSettings { TabbedConfig.parse("[keybindings]\n" + text).shortcuts }
+        let settings = shortcuts("hide_tabs_hold = \"ctrl+alt\"\nhide_tabs_toggle = \"ctrl+alt\"")
+        precondition(settings.hideTabsHoldModifiers == [.maskControl,.maskAlternate] && settings.hideTabsHold == nil)
+        precondition(settings.hideTabsToggle == nil && settings.invalidChords.count == 1, "the menu toggle needs a key")
+        let os = FakeRegistrar(), c = TabGroupController()
+        let m = KeyboardShortcutMonitor(settings: settings, registrar: os)
+        m.delegate = c
+        m.modifiersDidChange([.maskControl,.maskAlternate])
+        precondition(c.holdEvents.isEmpty, "inactive before start")
+        precondition(m.start() && os.keys.count == 11)
+        var live: CGEventFlags = [.maskControl,.maskAlternate]
+        m.currentModifiers = { live }
+        m.modifiersDidChange(.maskControl)
+        precondition(c.holdEvents.isEmpty)
+        m.modifiersDidChange([.maskControl,.maskAlternate,.maskAlphaShift,.maskNonCoalesced])
+        precondition(c.holdEvents == [true], "Caps Lock and event-only bits are ignored")
+        m.modifiersDidChange([.maskControl,.maskAlternate,.maskShift])
+        precondition(c.holdEvents == [true,false], "a longer combination is not the hold")
+        m.modifiersDidChange([.maskControl,.maskAlternate])
+        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        precondition(c.holdEvents == [true,false,true], "still held")
+        live = .maskControl // Released without an observed event.
+        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        precondition(c.holdEvents == [true,false,true,false])
+        live = [.maskControl,.maskAlternate]
+        m.modifiersDidChange(live)
+        m.apply(settings: .default)
+        precondition(c.holdEvents.count == 6 && c.holdEvents.last == false, "reload ends the hold")
+        m.modifiersDidChange(live)
+        m.apply(settings: shortcuts("enabled = false\nhide_tabs_hold = \"ctrl+alt\""))
+        m.modifiersDidChange(live)
+        precondition(c.holdEvents.count == 6, "unbound or disabled holds do nothing")
+        m.stop()
+    }
     // Stop and reload discard queued old IDs rather than invoking new bindings.
     let oldHandler = os.handler!, oldID = os.keys[.init(keyCode:18,modifiers:UInt32(optionKey))]!
     monitor.stop(); monitor.stop()

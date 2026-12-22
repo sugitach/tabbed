@@ -29,6 +29,8 @@ protocol SystemHotKeyRegistering: AnyObject {
 
 /// Registers only configured chords with the system. No keyboard event tap,
 /// raw key observer, input suppression callback, or synthetic input is used.
+/// A modifiers-only hold cannot be registered; `DragMonitor` forwards its
+/// passively observed modifier changes for that case.
 @MainActor
 final class KeyboardShortcutMonitor {
     weak var delegate: KeyboardShortcutMonitorDelegate?
@@ -47,6 +49,9 @@ final class KeyboardShortcutMonitor {
     private var isStarted = false
     private var isHoldingTabsHidden = false
     private var isTogglePressed = false
+    private var modifierReleaseTimer: Timer?
+    /// Live modifier state, replaceable in tests.
+    var currentModifiers: () -> CGEventFlags = { CGEventSource.flagsState(.combinedSessionState) }
     // Do not reuse IDs on reload: queued events from old registrations are stale.
     private var nextID: UInt32 = 1
 
@@ -143,9 +148,34 @@ final class KeyboardShortcutMonitor {
         start()
     }
 
+    /// Hide only for exactly the configured modifiers, so a longer combination
+    /// such as another app's shortcut does not keep the tabs hidden.
+    func modifiersDidChange(_ flags: CGEventFlags) {
+        guard isStarted, settings.enabled, let required = settings.hideTabsHoldModifiers else { return }
+        let relevant: CGEventFlags = [.maskCommand, .maskControl, .maskAlternate, .maskShift, .maskSecondaryFn]
+        setHoldingTabsHidden(flags.intersection(relevant) == required)
+        guard isHoldingTabsHidden, modifierReleaseTimer == nil else { return }
+        // Secure input or our own active window can swallow the release event.
+        let timer = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.releaseIfModifiersAreUp() }
+        }
+        modifierReleaseTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
+
+    private func releaseIfModifiersAreUp() {
+        guard let required = settings.hideTabsHoldModifiers,
+              !currentModifiers().isSuperset(of: required) else { return }
+        setHoldingTabsHidden(false)
+    }
+
     private func setHoldingTabsHidden(_ held: Bool) {
         guard isHoldingTabsHidden != held else { return }
         isHoldingTabsHidden = held
+        if !held {
+            modifierReleaseTimer?.invalidate()
+            modifierReleaseTimer = nil
+        }
         delegate?.keyboardShortcutHoldTabsHidden(held)
     }
 

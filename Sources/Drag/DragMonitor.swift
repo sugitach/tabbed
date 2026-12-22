@@ -18,6 +18,7 @@ protocol DragMonitorDelegate: AnyObject {
 final class DragMonitor {
     weak var delegate: DragMonitorDelegate?
     var onMouseInteraction: (() -> Void)?
+    var onModifiersChanged: ((NSEvent.ModifierFlags) -> Void)?
     private let engine: WindowEngine
     private var eventMonitor: Any?
     private var observerGeneration: UInt64 = 0
@@ -68,6 +69,8 @@ final class DragMonitor {
                     self.hasReceivedMouseEvent = true
                     self.startupDeliveryTimer?.invalidate()
                     self.startupDeliveryTimer = nil
+                } else {
+                    self.onModifiersChanged?(event.modifierFlags)
                 }
                 let point = event.cgEvent.map { CoordinateConverter.appKitPoint(fromCG: $0.location) }
                     ?? NSEvent.mouseLocation

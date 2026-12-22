@@ -18,7 +18,7 @@ use kb shortcuts alt+1...n to switch between tabs, and alt+tab to cycle between 
 to temporarily hide all tab strips, check **Hide All Tabbed Tabs** in the menu bar menu, or set key combinations under `[keybindings]` and choose **Reload Configuration**:
 
 ```toml
-hide_tabs_hold = "ctrl+alt+h"          # hidden while held down
+hide_tabs_hold = "ctrl+alt"            # hidden while held down; a key such as "ctrl+alt+h" also works
 hide_tabs_toggle = "ctrl+alt+shift+h"  # toggles the menu item
 ```
 

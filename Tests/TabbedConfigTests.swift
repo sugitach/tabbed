@@ -70,6 +70,18 @@ final class TabbedConfigTests: XCTestCase {
         XCTAssertEqual(config.shortcuts.invalidChords.count, 1)
     }
 
+    func testOnlyHoldAcceptsModifiersAlone() {
+        let config = TabbedConfig.parse("""
+        [keybindings]
+        hide_tabs_hold = "ctrl+alt"
+        hide_tabs_toggle = "ctrl+alt"
+        """)
+        XCTAssertEqual(config.shortcuts.hideTabsHoldModifiers, [.maskControl, .maskAlternate])
+        XCTAssertNil(config.shortcuts.hideTabsHold)
+        XCTAssertNil(config.shortcuts.hideTabsToggle)
+        XCTAssertEqual(config.shortcuts.invalidChords.count, 1)
+    }
+
     func testUnknownModifierFallsBack() {
         // An unrecognised token yields nil, so parse() keeps the default modifier.
         XCTAssertNil(TabbedConfig.parseModifiers("hyper"))

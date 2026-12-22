@@ -13,6 +13,8 @@ struct ShortcutSettings: Equatable {
     var cycle: Bool
     /// Hides every tab strip while held. Unbound when nil.
     var hideTabsHold: KeyChord?
+    /// Set instead of `hideTabsHold` when the hold combination is modifiers only.
+    var hideTabsHoldModifiers: CGEventFlags?
     /// Toggles "Hide All Tabbed Tabs". Unbound when nil.
     var hideTabsToggle: KeyChord?
     /// Settings whose key combination could not be parsed, for the menu.
@@ -89,6 +91,8 @@ extension TabbedConfig {
             guard let raw = keybindings[name]?.stringValue, !raw.isEmpty else { continue }
             if let chord = KeyChord.parse(raw) {
                 shortcuts[keyPath: path] = chord
+            } else if path == \.hideTabsHold, let modifiers = parseModifiers(raw) {
+                shortcuts.hideTabsHoldModifiers = modifiers
             } else {
                 shortcuts.invalidChords.append("\(name) = \"\(raw)\"")
             }
@@ -117,12 +121,13 @@ extension TabbedConfig {
     cycle = true
 
     # Hide every tab strip while this combination is held down.
-    # Use modifiers plus one key: a-z, 0-9, f1-f20, space, tab, return, escape,
-    # delete, left, right, up, down. Only f1-f20 work without ctrl, alt or cmd.
+    # Use modifiers only, or modifiers plus one key: a-z, 0-9, f1-f20, space, tab,
+    # return, escape, delete, left, right, up, down.
+    # Only f1-f20 work as a key without ctrl, alt or cmd.
     # Leave empty for no shortcut.
-    hide_tabs_hold = ""    # e.g. "ctrl+alt+h"
+    hide_tabs_hold = ""    # e.g. "ctrl+alt" or "ctrl+alt+h"
 
-    # Toggle "Hide All Tabbed Tabs" in the menu bar menu.
+    # Toggle "Hide All Tabbed Tabs" in the menu bar menu. Needs one key.
     hide_tabs_toggle = ""  # e.g. "ctrl+alt+shift+h"
 
     """

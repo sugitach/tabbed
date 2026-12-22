@@ -9,6 +9,10 @@ final class TabGroupController: NSObject, DragMonitorDelegate {
         let m = DragMonitor(engine: engine)
         m.delegate = self
         m.onMouseInteraction = { [weak self] in self?.mouseInteractionDidOccur() }
+        m.onModifiersChanged = { [weak self] flags in
+            // AppKit and Quartz share the device-independent modifier bits.
+            self?.keyboardMonitor.modifiersDidChange(CGEventFlags(rawValue: UInt64(flags.rawValue)))
+        }
         return m
     }()
 
