@@ -6,6 +6,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem?
     private var autoAddMenuItem: NSMenuItem?
     private var compactModeMenuItem: NSMenuItem?
+    private var hideTabsMenuItem: NSMenuItem?
     private var monitoringStatusItem: NSMenuItem?
     private var shortcutStatusItem: NSMenuItem?
     private var diagnosticMenuItem: NSMenuItem?
@@ -30,6 +31,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.shortcutStatusItem?.isHidden = issues.isEmpty
             self?.shortcutStatusItem?.title = "Keyboard shortcuts unavailable: \(issues.count) issue(s)"
             self?.shortcutStatusItem?.toolTip = issues.joined(separator: "\n")
+            // A badge only displays the chord. A key equivalent could fire in
+            // addition to the system hotkey while the menu is open.
+            self?.hideTabsMenuItem?.badge = self?.controller.keyboardMonitor.hideTabsToggleLabel
+                .map { NSMenuItemBadge(string: $0) }
+        }
+        controller.onTabsHiddenByMenuChanged = { [weak self] hidden in
+            self?.hideTabsMenuItem?.state = hidden ? .on : .off
         }
 
         let trusted = AXIsProcessTrusted()
@@ -129,6 +137,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         compactItem.state = AppSettings.alwaysUseCompactMode ? .on : .off
         compactModeMenuItem = compactItem
 
+        let hideTabsItem = menu.addItem(
+            withTitle: "Hide All Tabbed Tabs",
+            action: #selector(toggleHideAllTabs),
+            keyEquivalent: ""
+        )
+        hideTabsItem.target = self
+        hideTabsMenuItem = hideTabsItem
+
         menu.addItem(.separator())
         menu.addItem(withTitle: "Edit Configuration…",
                      action: #selector(editConfig), keyEquivalent: "").target = self
@@ -170,6 +186,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         let enabled = !controller.alwaysUseCompactMode
         controller.setAlwaysUseCompactMode(enabled)
         compactModeMenuItem?.state = enabled ? .on : .off
+    }
+
+    @objc private func toggleHideAllTabs() {
+        controller.setTabsHiddenByMenu(!controller.tabsHiddenByMenu)
     }
 
     @objc private func reloadConfig() {

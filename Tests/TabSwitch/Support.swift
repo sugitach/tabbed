@@ -193,4 +193,5 @@ struct AXStatus { let rawValue: Int32 = 0 }
 
 extension Controller {
     func deferDisplayLayout() -> Bool { false }
+    var areTabsHidden: Bool { false }
 }

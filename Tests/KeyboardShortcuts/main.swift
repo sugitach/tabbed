@@ -13,7 +13,7 @@ MainActor.assumeIsolated {
     monitor.onRegistrationIssuesChanged = { messages = $0 }
     precondition(monitor.start() && monitor.start())
     precondition(os.installed==1 && os.keys.count==11 && messages.isEmpty)
-    os.press(19); drain() // Option+2
+    os.press(19); os.release(19); drain() // Option+2; release does nothing
     precondition(controller.selections==[12])
     os.press(19) // Already active: no extra window action.
     precondition(controller.selections==[12])
@@ -138,13 +138,49 @@ MainActor.assumeIsolated {
         drain(); drain()
         precondition(c.selections == [12,13])
     }
+    do {
+        // Bindings come from the user's file, through the real parser.
+        func shortcuts(_ text: String) -> ShortcutSettings { TabbedConfig.parse("[keybindings]\n" + text).shortcuts }
+        precondition(TabbedConfig.parse(TabbedConfig.template) == .default, "documented defaults bind nothing new")
+        let os = FakeRegistrar(), c = TabGroupController()
+        let m = KeyboardShortcutMonitor(settings: shortcuts("""
+            hide_tabs_hold = "ctrl+alt+h"
+            hide_tabs_toggle = "F13"
+            """), registrar: os)
+        var issues: [String] = []
+        m.delegate = c; m.onRegistrationIssuesChanged = { issues = $0 }
+        precondition(m.start() && os.keys.count == 13 && issues.isEmpty && m.hideTabsToggleLabel == "F13")
+        let ctrlAlt = UInt32(controlKey|optionKey)
+        os.press(4, ctrlAlt); os.press(4, ctrlAlt)
+        precondition(c.holdEvents == [true])
+        os.release(4, ctrlAlt)
+        precondition(c.holdEvents == [true,false])
+        os.press(105, 0); os.press(105, 0); os.release(105, 0)
+        precondition(c.toggles == 1, "key repeat toggles once")
+        os.press(105, 0); os.release(105, 0)
+        precondition(c.toggles == 2 && c.selections.isEmpty)
+        // The release of an unregistered key never arrives.
+        os.press(4, ctrlAlt)
+        m.apply(settings: .default)
+        precondition(c.holdEvents == [true,false,true,false] && os.keys.count == 11 && m.hideTabsToggleLabel == nil)
+        // Invalid and duplicate bindings are reported; everything else still works.
+        for bad in ["h", "shift+h", "ctrl+alt", "ctrl+hyper+h", "ctrl++h", "ctrl+", "+"] {
+            precondition(KeyChord.parse(bad) == nil, bad)
+        }
+        precondition(KeyChord.parse("Cmd + Shift + Left")?.keyCode == 123)
+        m.apply(settings: shortcuts("hide_tabs_hold = \"h\"\nhide_tabs_toggle = \"alt+1\""))
+        precondition(os.keys.count == 11 && issues.count == 2 && m.hideTabsToggleLabel == nil)
+        m.apply(settings: shortcuts("enabled = false\nhide_tabs_hold = \"ctrl+alt+h\""))
+        precondition(os.keys.isEmpty && issues.isEmpty)
+        m.stop()
+    }
     // Stop and reload discard queued old IDs rather than invoking new bindings.
     let oldHandler = os.handler!, oldID = os.keys[.init(keyCode:18,modifiers:UInt32(optionKey))]!
     monitor.stop(); monitor.stop()
-    oldHandler(oldID)
+    oldHandler(oldID, true)
     precondition(os.keys.isEmpty && controller.selections==before)
     monitor.apply(settings:.default)
-    oldHandler(oldID)
+    oldHandler(oldID, true)
     precondition(controller.selections==before && os.keys.count==11)
     // A system conflict is never passed to registration. Other conflicts stay unbound.
     os.reserved = [.init(keyCode:18,modifiers:UInt32(optionKey))]

@@ -15,4 +15,11 @@ hold ⌘ while dragging windows to create tab groups
 
 use kb shortcuts alt+1...n to switch between tabs, and alt+tab to cycle between tabs. configure other bindings in ~/.config/tabbed.toml. a config is created for you on first launch
 
+to temporarily hide all tab strips, check **Hide All Tabbed Tabs** in the menu bar menu, or set key combinations under `[keybindings]` and choose **Reload Configuration**:
+
+```toml
+hide_tabs_hold = "ctrl+alt+h"          # hidden while held down
+hide_tabs_toggle = "ctrl+alt+shift+h"  # toggles the menu item
+```
+
 [Development history](DEVELOPMENT_HISTORY.md)

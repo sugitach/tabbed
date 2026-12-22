@@ -150,7 +150,7 @@ extension TabGroupController {
               groups.contains(where: { $0 === group }),
               isGroupOnActiveSpace(group) else { return }
         positionPanel(for: group)
-        group.panel.show()
+        if !areTabsHidden { group.panel.show() }
         reassertPanelZOrder(for: group)
         syncPanelZOrderWithFrontmostGroupSoon()
     }

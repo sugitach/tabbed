@@ -142,6 +142,10 @@ let kAXResizedNotification = "resized"
     func frontmostGroup(preferMainWindowForPID: pid_t? = nil) -> Group? { groups.first { $0.activeWindow?.id == engine.frontmost } }
     var syncCount = 0
     func syncPanelZOrderWithFrontmostGroup(preferMainWindowForPID: pid_t? = nil) { syncCount += 1; groups.forEach { reassertPanelZOrder(for: $0) } }
+    var displayTransitionPending = false
+    var tabsHiddenByMenu = false
+    var tabsHiddenByHold = false
+    var onTabsHiddenByMenuChanged: ((Bool) -> Void)?
     var isStopping = false
     var isApplyingLayout = false
     var draggedWindow: Window?
@@ -189,5 +193,6 @@ struct AXStatus { let rawValue: Int32 = 0 }
 }
 
 extension Controller {
-    func deferDisplayLayout() -> Bool { false }
+    func deferDisplayLayout() -> Bool { displayTransitionPending }
+    var areTabsHidden: Bool { tabsHiddenByMenu || tabsHiddenByHold }
 }

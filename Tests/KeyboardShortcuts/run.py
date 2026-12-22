@@ -23,7 +23,7 @@ with tempfile.TemporaryDirectory(prefix='tabbed-hotkeys-') as directory:
     panel = (ROOT/'Sources/Group/TabGroupController+PanelZOrder.swift').read_text()
     (out/'FocusedGroup.swift').write_text('import AppKit\nextension TabGroupController {\n'+method(panel,'effectiveFocusedWindowID')+'\n'+method(panel,'frontmostGroup')+'\n}')
     subprocess.run(['/usr/bin/xcrun','swiftc','-swift-version','5','-module-cache-path',str(out/'cache'),
-        str(ROOT/'Sources/Config/TOML.swift'), str(ROOT/'Sources/Config/TabbedConfig.swift'),
+        str(ROOT/'Sources/Config/TOML.swift'), str(ROOT/'Sources/Config/TabbedConfig.swift'), str(ROOT/'Sources/Config/KeyChord.swift'),
         str(monitor), str(ROOT/'Sources/Group/TabGroupController+Keyboard.swift'),
         str(out/'FocusedGroup.swift'), str(HERE/'Support.swift'), str(HERE/'main.swift'),
         '-o',str(out/'tests')], check=True)

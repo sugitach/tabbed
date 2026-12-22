@@ -99,5 +99,69 @@ MainActor.assumeIsolated {
         assert(c.isGroupOnActiveSpace(g), "An unavailable Space query must retain the existing permissive fallback")
         print("PASS: group visibility covers every display, follows live Space identity, and respects desktop switches")
     }
-    print("TOPIC_RESULT: 7 cases; simulated OS boundaries")
+    do {
+        DispatchQueue.main.drain()
+        let (c,g)=fixture()
+        let other=Group([Window(3,200),Window(4,200)],CGRect(x:10,y:20,width:400,height:300))
+        c.groups.append(other)
+        for group in c.groups { c.applyLayout(for:group) }
+        DispatchQueue.main.drain()
+        var states: [Bool]=[]
+        c.onTabsHiddenByMenuChanged={ states.append($0) }
+        let writes=c.engine.writes.count
+        @MainActor func visible() -> [Bool] { c.groups.map { $0.panel.visible } }
+        assert(visible()==[true,true])
+        c.keyboardShortcutHoldTabsHidden(true)
+        assert(visible()==[false,false])
+        c.keyboardShortcutToggleTabsHidden()
+        c.keyboardShortcutHoldTabsHidden(false)
+        assert(visible()==[false,false], "Releasing the key must respect the checked menu item")
+        c.keyboardShortcutHoldTabsHidden(true)
+        c.setTabsHiddenByMenu(false)
+        assert(visible()==[false,false], "Unchecking the menu item must respect the held key")
+        c.keyboardShortcutHoldTabsHidden(false)
+        assert(visible()==[true,true] && states==[true,false])
+        assert(g.panel.relativeTo==1 && other.panel.relativeTo==3)
+        assert(c.engine.writes.count==writes, "Hiding tabs must not touch content windows")
+        print("PASS: hold and menu hide every strip independently without touching windows")
+    }
+    do {
+        DispatchQueue.main.drain()
+        let (c,g)=fixture(); c.applyLayout(for:g); c.setTabsHiddenByMenu(true)
+        // Every path which normally shows or reorders a strip.
+        c.selectTab(2,in:g); DispatchQueue.main.drain()
+        assert(g.activeIndex==1 && !g.panel.visible, "Tab switching works while strips stay hidden")
+        c.mouseInteractionDidOccur(); DispatchQueue.main.drain()
+        WindowServerSnapshot.ids=[2,900]; c.engine.frontmost=2
+        c.reassertPanelZOrder(for:g)
+        WindowServerSnapshot.ids=[]
+        assert(!g.panel.visible && g.panel.forcedFront==0)
+        let moved=g.contentFrame.offsetBy(dx:50,dy:30)
+        c.beginTrackingActiveMove(for:g); c.adoptTrackedFrame(moved,for:g)
+        c.endTrackingActiveMove(); DispatchQueue.main.drain()
+        assert(!g.panel.visible, "Finishing a window move must not reveal strips")
+        c.formGroup(dragged:Window(6,300),target:Window(1,100)); DispatchQueue.main.drain()
+        c.engine.frames[7]=moved
+        c.formGroup(dragged:Window(8,300),target:Window(7,300)); DispatchQueue.main.drain()
+        assert(c.groups.count==2 && c.groups.allSatisfy { !$0.panel.visible }, "New groups start hidden")
+        c.setTabsHiddenByMenu(false)
+        assert(c.groups.allSatisfy { $0.panel.visible && $0.panel.frame==$0.stripFrame })
+        print("PASS: strips stay hidden through switches, clicks, moves and grouping, then return in place")
+    }
+    do {
+        DispatchQueue.main.drain()
+        let (c,g)=fixture(); c.applyLayout(for:g)
+        c.engine.activeSpaces=[1]; c.engine.spaces=[1:2]
+        c.setTabsHiddenByMenu(true); c.setTabsHiddenByMenu(false)
+        assert(!g.panel.visible, "Strips on another Space stay hidden")
+        c.engine.activeSpaces=nil
+        c.setTabsHiddenByMenu(true); c.displayTransitionPending=true; c.setTabsHiddenByMenu(false)
+        assert(!g.panel.visible, "Display settlement owns strips until it finishes")
+        c.displayTransitionPending=false; c.applyLayout(for:g)
+        assert(g.panel.visible)
+        c.keyboardShortcutHoldTabsHidden(true); c.isStopping=true; c.keyboardShortcutHoldTabsHidden(false)
+        assert(!g.panel.visible, "Quit must not show strips again")
+        print("PASS: unhide respects Spaces, display transitions and Quit")
+    }
+    print("TOPIC_RESULT: 10 cases; simulated OS boundaries")
 }

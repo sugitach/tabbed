@@ -30,6 +30,10 @@ final class TabGroupController: NSObject, DragMonitorDelegate {
     var groups: [TabGroup] = []
     var autoAddNewWindowsToStack = AppSettings.autoAddNewWindowsToStack
     var alwaysUseCompactMode = AppSettings.alwaysUseCompactMode
+    // Temporary by design: neither survives a restart.
+    var tabsHiddenByMenu = false
+    var tabsHiddenByHold = false
+    var onTabsHiddenByMenuChanged: ((Bool) -> Void)?
 
     var draggedWindow: ManagedWindow?
     private var draggedSize: CGSize?

@@ -104,7 +104,7 @@ extension TabGroupController {
             groupFrame: WindowDiagnostics.frame(group.contentFrame), applyingLayout: false))
 
         positionPanel(for: group)
-        if !group.isPanelHiddenForMove { group.panel.show() }
+        if !group.isPanelHiddenForMove, !areTabsHidden { group.panel.show() }
         reassertPanelZOrder(for: group)
         group.syncViewModel()
         // A native drag/AX raise may finish after this initial ordering. New
